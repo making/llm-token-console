@@ -154,9 +154,9 @@ the token against the application's own discovery document and JWKS.
 The `native` profile runs Spring AOT processing and then GraalVM `native-image`, so `JAVA_HOME` must
 point to a GraalVM JDK. Startup takes well under a second.
 
-Keep Mustache view models as maps. JMustache reads record accessors reflectively, which a native image
-cannot do without registering the record; the login page failed with `No method or field with name
-'registrationId'` until `LoginController` switched to maps.
+JMustache reads the accessors of view model objects reflectively. A record used as a view model
+therefore needs a `RuntimeHintsRegistrar` that registers its methods, as `LoginController` does for
+`OidcProvider`; without it the login page fails with `No method or field with name 'registrationId'`.
 
 ### Static resources
 

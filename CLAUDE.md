@@ -45,9 +45,9 @@ https://github.com/making/claude-skills.
 - **The console is not an authorization server.** The discovery document advertises the subset a
   resource server needs (`issuer`, `jwks_uri`, signing algorithms, claims). Do not add authorization
   or token endpoints here.
-- **Mustache view models are maps, not records.** JMustache reads record accessors reflectively, and a
-  native image cannot do that without registering the record. The login page broke with `No method or
-  field with name 'registrationId'` until `LoginController` built maps instead.
+- **Record view models need reflection hints.** JMustache reads record accessors reflectively, so a
+  native image needs a `RuntimeHintsRegistrar` for them (`LoginController.OidcProviderHints`). Without
+  it the login page fails with `No method or field with name 'registrationId'`.
 - **Static resources are fingerprinted.** Templates must reference CSS/JS through the `{{#src}}`
   lambda (`MustacheConfig`), never with a bare path. The build minifies `static/js/*.js` into
   `app.min.js` with the Closure Compiler; `vendor/` is excluded because htmx 4 uses private class
