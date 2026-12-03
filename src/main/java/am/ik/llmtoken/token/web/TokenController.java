@@ -4,9 +4,12 @@ import java.text.ParseException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 import am.ik.llmtoken.LlmTokenProperties;
+import am.ik.llmtoken.models.ModelsClient;
+import am.ik.llmtoken.token.ApiSamples;
 import am.ik.llmtoken.token.AudienceResolver;
 import am.ik.llmtoken.token.TokenIssuer;
 import am.ik.llmtoken.token.TokenIssuer.TokenRequest;
@@ -33,6 +36,8 @@ public class TokenController {
 
 	private static final String NOT_ELIGIBLE_MESSAGE = "You are not a member of a group that can issue tokens.";
 
+	private static final String CHANGEME = "CHANGEME";
+
 	private final TokenIssuer tokenIssuer;
 
 	private final TokenValidityPolicy validityPolicy;
@@ -41,17 +46,22 @@ public class TokenController {
 
 	private final LlmTokenProperties properties;
 
+	private final ModelsClient modelsClient;
+
 	public TokenController(TokenIssuer tokenIssuer, TokenValidityPolicy validityPolicy,
-			AudienceResolver audienceResolver, LlmTokenProperties properties) {
+			AudienceResolver audienceResolver, LlmTokenProperties properties, ModelsClient modelsClient) {
 		this.tokenIssuer = tokenIssuer;
 		this.validityPolicy = validityPolicy;
 		this.audienceResolver = audienceResolver;
 		this.properties = properties;
+		this.modelsClient = modelsClient;
 	}
 
 	@GetMapping("/token")
 	public String page(Authentication authentication, Model model) {
-		addPageModel(model, authentication);
+		String audience = this.audienceResolver.resolve(authentication);
+		addPageModel(model, authentication, audience);
+		addSamples(model, samplesFor(audience, CHANGEME, List.of()));
 		addDefaultDuration(model, 1, "hours");
 		model.addAttribute("hasError", false);
 		return "pages/token";
@@ -65,6 +75,7 @@ public class TokenController {
 		addFormModel(model, authentication);
 		addDefaultDuration(model, 1, "hours");
 		model.addAttribute("hasError", false);
+		resetSamples(model, authentication);
 		return "fragments/token-form";
 	}
 
@@ -101,11 +112,12 @@ public class TokenController {
 					unit);
 		}
 		String token;
+		String audience = this.audienceResolver.resolve(authentication);
 		try {
 			token = this.tokenIssuer.issue(TokenRequest.builder()
 				.issuer(builder.replacePath("").build().toString())
 				.subject(authentication.getName())
-				.audience(this.audienceResolver.resolve(authentication))
+				.audience(audience)
 				.validity(validity)
 				.build());
 		}
@@ -114,7 +126,35 @@ public class TokenController {
 					Objects.requireNonNullElse(e.getMessage(), "Invalid token settings."), duration, unit);
 		}
 		addTokenModel(model, token);
+		addModels(model, audience, token);
 		return "fragments/token-result";
+	}
+
+	private void addModels(Model model, String audience, String token) {
+		Optional<List<String>> models = this.modelsClient.listModels(audience, token);
+		model.addAttribute("modelsUnavailable", models.isEmpty());
+		model.addAttribute("modelsEmpty", models.filter(List::isEmpty).isPresent());
+		model.addAttribute("models", models.orElse(List.of()));
+		addSamples(model, samplesFor(audience, token, models.orElse(List.of())));
+		model.addAttribute("samplesOutOfBand", true);
+	}
+
+	private ApiSamples samplesFor(String audience, String token, List<String> models) {
+		String apiUrl = this.modelsClient.baseUrl(audience).orElse("https://" + audience);
+		return ApiSamples.builder().apiUrl(apiUrl).token(token).models(models).build();
+	}
+
+	private void addSamples(Model model, ApiSamples samples) {
+		model.addAttribute("sampleChatCompletions", samples.chatCompletions());
+		model.addAttribute("sampleResponses", samples.responses());
+		model.addAttribute("sampleMessages", samples.messages());
+		model.addAttribute("sampleClaudeCode", samples.claudeCode());
+	}
+
+	private void resetSamples(Model model, Authentication authentication) {
+		String audience = this.audienceResolver.resolve(authentication);
+		addSamples(model, samplesFor(audience, CHANGEME, List.of()));
+		model.addAttribute("samplesOutOfBand", true);
 	}
 
 	private void addTokenModel(Model model, String token) {
@@ -141,6 +181,7 @@ public class TokenController {
 			String unit) {
 		addFormModel(model, authentication);
 		addDefaultDuration(model, duration, unit);
+		resetSamples(model, authentication);
 		model.addAttribute("error", message);
 		model.addAttribute("hasError", true);
 		ModelAndView modelAndView = new ModelAndView("fragments/token-form");
@@ -163,12 +204,12 @@ public class TokenController {
 		model.addAttribute("groupNames", String.join(", ", limit.limitingGroups()));
 	}
 
-	private void addPageModel(Model model, Authentication authentication) {
+	private void addPageModel(Model model, Authentication authentication, String audience) {
 		addFormModel(model, authentication);
 		Set<String> groups = this.validityPolicy.groupsOf(authentication);
 		model.addAttribute("title", "LLM API Access Token");
 		model.addAttribute("userName", authentication.getName());
-		model.addAttribute("audience", this.audienceResolver.resolve(authentication));
+		model.addAttribute("audience", audience);
 		model.addAttribute("hasGroups", !groups.isEmpty());
 		model.addAttribute("groups", List.copyOf(groups));
 	}

@@ -21,7 +21,9 @@ configured OIDC provider.
 1. The user opens the console and logs in through the configured OIDC provider.
 2. The user chooses a token lifetime and submits the form (htmx partial update).
 3. The console signs an RS256 JWT with its private key.
-4. The LLM API reads `/.well-known/openid-configuration`, fetches `jwks_uri`, and verifies the token
+4. The console calls the LLM API's `/v1/models` with the new token, lists the models it can call, and
+   shows copyable curl samples for the OpenAI and Anthropic APIs.
+5. The LLM API reads `/.well-known/openid-configuration`, fetches `jwks_uri`, and verifies the token
    signature and claims.
 
 ## Token claims
@@ -68,6 +70,7 @@ All settings have defaults except the OIDC client credentials.
 | `LLM_TOKEN_USERNAME_CLAIM` | `llm-token.audience.username-claim` | `preferred_username` |
 | `LLM_TOKEN_AUDIENCE_SUFFIX` | `llm-token.audience.suffix` | (empty) |
 | `LLM_TOKEN_MAX_VALIDITY_HOURS` | `llm-token.max-validity-hours` | `8760` |
+| `LLM_TOKEN_API_BASE_URL` | `llm-token.api.base-url` | `https://<audience>` |
 | `OIDC_CLIENT_ID` | `spring.security.oauth2.client.registration.oidc.client-id` | `llm-token-console` |
 | `OIDC_CLIENT_SECRET` | `spring.security.oauth2.client.registration.oidc.client-secret` | `not-set` |
 | `OIDC_CLIENT_NAME` | `spring.security.oauth2.client.registration.oidc.client-name` | `OIDC` |
@@ -78,6 +81,25 @@ Only the issuer URI is needed. Spring Boot resolves the authorization, token, us
 endpoints from the issuer's discovery document when the application starts, so the identity provider
 must be reachable at startup. Setting any of those endpoints explicitly is not necessary and they
 would override the discovered values.
+
+### Model list
+
+After issuing a token the console calls `/v1/models` on the LLM API with that token and shows the
+models the token can call. The API host is the audience of the token, i.e. the user's own API host;
+set `llm-token.api.base-url` when the API runs somewhere else. The token is only ever sent to that
+host. When the API cannot be reached, the page still shows the token and says the API is currently
+unavailable.
+
+The token page also shows copyable samples for the OpenAI Chat Completions, OpenAI Responses,
+Anthropic Messages APIs and Claude Code, one tab each. Every sample assigns `API_URL` (the same
+host), the issued `API_TOKEN` and the first available model as `API_MODEL`; further models follow as
+commented-out `API_MODEL` lines that can be enabled to switch models. Before a token is issued the samples are
+shown with `CHANGEME` for those two values, and issuing a token or reopening the form fills or resets
+them in place. Each sample asks for low reasoning effort: `reasoning_effort: "low"` (Chat
+Completions), `reasoning: {"effort": "low"}` (Responses), and `output_config: {"effort": "low"}` with
+adaptive thinking (Messages). The Claude Code tab exports the Anthropic-compatible environment
+variables (`ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`, the model aliases and
+`CLAUDE_CODE_EFFORT_LEVEL=low`) and then runs `claude`.
 
 ### Per-group token lifetime
 

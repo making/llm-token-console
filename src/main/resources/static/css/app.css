@@ -532,6 +532,147 @@ code {
   overflow-wrap: anywhere;
 }
 
+/* Model catalog */
+
+.models {
+  margin-top: 1.6rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--rule);
+}
+
+.models h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.model-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.model-list li {
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--rule);
+  background: var(--ink-wash);
+}
+
+.model-list code {
+  font-size: 0.75rem;
+}
+
+.models-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* API samples */
+
+.samples {
+  margin-top: 1.6rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--rule);
+}
+
+.samples h3 {
+  margin: 0 0 0.3rem;
+  font-size: 0.95rem;
+}
+
+.samples-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.tab-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tab-list {
+  display: flex;
+  gap: 0.3rem;
+  margin-top: 0.8rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.tab-list label {
+  margin-bottom: -1px;
+  padding: 0.35rem 0.65rem;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.tab-list label:hover {
+  color: var(--ink);
+}
+
+#api-sample-chat:checked ~ .tab-list label[for='api-sample-chat'],
+#api-sample-responses:checked ~ .tab-list label[for='api-sample-responses'],
+#api-sample-messages:checked ~ .tab-list label[for='api-sample-messages'],
+#api-sample-claude:checked ~ .tab-list label[for='api-sample-claude'] {
+  border-bottom-color: var(--signal);
+  color: var(--ink);
+}
+
+#api-sample-chat:focus-visible ~ .tab-list label[for='api-sample-chat'],
+#api-sample-responses:focus-visible ~ .tab-list label[for='api-sample-responses'],
+#api-sample-messages:focus-visible ~ .tab-list label[for='api-sample-messages'],
+#api-sample-claude:focus-visible ~ .tab-list label[for='api-sample-claude'] {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+
+.tab-panel {
+  display: none;
+}
+
+#api-sample-chat:checked ~ #api-sample-chat-panel,
+#api-sample-responses:checked ~ #api-sample-responses-panel,
+#api-sample-messages:checked ~ #api-sample-messages-panel,
+#api-sample-claude:checked ~ #api-sample-claude-panel {
+  display: block;
+}
+
+.snippet {
+  position: relative;
+  margin-top: 0.8rem;
+}
+
+.snippet pre {
+  margin: 0;
+  padding: 0.9rem 4.5rem 0.9rem 1rem;
+  border: 1px solid var(--rule);
+  background: var(--ink-wash);
+  overflow-x: auto;
+}
+
+.snippet code {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  line-height: 1.65;
+  color: var(--ink-2);
+  white-space: pre;
+}
+
+.snippet .copy-button {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  background: var(--sheet);
+}
+
 /* Footnotes */
 
 .api-note {

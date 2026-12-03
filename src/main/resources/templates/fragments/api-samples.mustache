@@ -1,0 +1,40 @@
+<section class="samples" id="api-samples" aria-label="API samples"{{#samplesOutOfBand}} hx-swap-oob="outerHTML"{{/samplesOutOfBand}}>
+  <h3>Call the API</h3>
+  <p class="samples-note">Each sample sets the API URL, the token and the model, then calls the API.</p>
+  <div class="tabs">
+    <input type="radio" name="api-sample" id="api-sample-chat" class="tab-input" checked>
+    <input type="radio" name="api-sample" id="api-sample-responses" class="tab-input">
+    <input type="radio" name="api-sample" id="api-sample-messages" class="tab-input">
+    <input type="radio" name="api-sample" id="api-sample-claude" class="tab-input">
+    <div class="tab-list">
+      <label for="api-sample-chat">Chat Completions</label>
+      <label for="api-sample-responses">Responses</label>
+      <label for="api-sample-messages">Messages</label>
+      <label for="api-sample-claude">Claude Code</label>
+    </div>
+    <div class="tab-panel" id="api-sample-chat-panel">
+      <div class="snippet">
+        <button type="button" class="copy-button" data-copy="{{sampleChatCompletions}}"><span data-copy-label>Copy</span></button>
+        <pre><code>{{sampleChatCompletions}}</code></pre>
+      </div>
+    </div>
+    <div class="tab-panel" id="api-sample-responses-panel">
+      <div class="snippet">
+        <button type="button" class="copy-button" data-copy="{{sampleResponses}}"><span data-copy-label>Copy</span></button>
+        <pre><code>{{sampleResponses}}</code></pre>
+      </div>
+    </div>
+    <div class="tab-panel" id="api-sample-messages-panel">
+      <div class="snippet">
+        <button type="button" class="copy-button" data-copy="{{sampleMessages}}"><span data-copy-label>Copy</span></button>
+        <pre><code>{{sampleMessages}}</code></pre>
+      </div>
+    </div>
+    <div class="tab-panel" id="api-sample-claude-panel">
+      <div class="snippet">
+        <button type="button" class="copy-button" data-copy="{{sampleClaudeCode}}"><span data-copy-label>Copy</span></button>
+        <pre><code>{{sampleClaudeCode}}</code></pre>
+      </div>
+    </div>
+  </div>
+</section>

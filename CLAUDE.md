@@ -25,6 +25,13 @@ https://github.com/making/claude-skills.
 - `TokenValidityPolicy` reads the OIDC groups claim and takes the longest bound among the user's
   configured groups, clamped to `[1, llm-token.max-validity-hours]`. A user with no configured
   group gets a bound of 0 and cannot issue tokens.
+- `models/ModelsClient` lists the models an issued token can call by querying `/v1/models` on the
+  API host (the token audience, or `llm-token.api.base-url`) with the token as a bearer token. A
+  failed call never blocks the token result; the page shows an unavailable message instead.
+- `token/ApiSamples` renders the copyable samples (OpenAI Chat Completions, OpenAI Responses,
+  Anthropic Messages, Claude Code) using the same API URL the models call uses. The page renders them with
+  `CHANGEME` placeholders; the result and form fragments replace the `#api-samples` section out of
+  band (`hx-swap-oob`) to fill in the token and models, or reset them.
 - `oidc/web/OidcController` publishes the discovery document and JWKS. It reads the public key from
   `TokenSigner` so the JWKS always matches the key that signs tokens.
 - `auth/web/LoginController` renders one login button per configured OIDC registration.

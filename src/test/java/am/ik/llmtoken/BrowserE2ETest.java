@@ -1,9 +1,15 @@
 package am.ik.llmtoken;
 
+import java.io.IOException;
+import java.io.OutputStream;
+import java.io.UncheckedIOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.Executors;
 import java.util.regex.Pattern;
 
 import am.ik.llmtoken.mockoidc.MockOidcServer;
@@ -18,6 +24,9 @@ import com.nimbusds.jose.crypto.RSASSAVerifier;
 import com.nimbusds.jose.util.JSONObjectUtils;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -49,6 +58,8 @@ class BrowserE2ETest {
 		MOCK_OIDC_SERVER.run();
 	}
 
+	static final MockModelsServer MOCK_MODELS_SERVER = new MockModelsServer();
+
 	static Playwright playwright;
 
 	static Browser browser;
@@ -77,6 +88,7 @@ class BrowserE2ETest {
 		registry.add("spring.security.oauth2.client.provider.oidc.user-name-attribute", () -> "email");
 		registry.add("llm-token.groups.max-validity.viewers", () -> "2h");
 		registry.add("llm-token.audience.suffix", () -> ".llm.example.com");
+		registry.add("llm-token.api.base-url", MOCK_MODELS_SERVER::baseUrl);
 	}
 
 	@BeforeAll
@@ -136,6 +148,14 @@ class BrowserE2ETest {
 		assertThat(this.page.locator(".group-limit")).containsText("longest token you can issue is 2 hours");
 		assertThat(this.page.locator("select[name=unit]")).hasValue("hours");
 
+		// The samples are visible before a token exists; the unknown values are
+		// placeholders
+		String placeholderSample = this.page.locator("#api-sample-chat-panel code").innerText();
+		assertThat(placeholderSample).contains("API_URL=" + MOCK_MODELS_SERVER.baseUrl());
+		assertThat(placeholderSample).contains("API_TOKEN=CHANGEME");
+		assertThat(placeholderSample).contains("API_MODEL=CHANGEME");
+		assertThat(placeholderSample).contains("\"reasoning_effort\": \"low\"");
+
 		// One day is above the cap and is rejected. Wait for the alert in the swapped
 		// fragment; the hint above contains the same sentence.
 		this.page.locator("select[name=unit]").selectOption("days");
@@ -155,6 +175,41 @@ class BrowserE2ETest {
 		assertThat(claims.getStringClaim("scope")).isEqualTo("llm:invoke");
 		assertThat(Duration.between(claims.getIssueTime().toInstant(), claims.getExpirationTime().toInstant()))
 			.isEqualTo(Duration.ofHours(2));
+
+		// The result panel lists the models the LLM API reports for the issued token
+		assertThat(this.page.locator(".model-list")).containsText("deepseek-v4.1-flash");
+		assertThat(this.page.locator(".model-list")).containsText("deepseek-v4.1-flash-weightless");
+		assertThat(MOCK_MODELS_SERVER.authorization()).isEqualTo("Bearer " + token);
+
+		// The curl samples carry the API URL, the token and the first model; the other
+		// models are commented out for switching
+		String sample = this.page.locator("#api-sample-chat-panel code").innerText();
+		assertThat(sample).contains("API_URL=" + MOCK_MODELS_SERVER.baseUrl());
+		assertThat(sample).contains("API_TOKEN=" + token);
+		assertThat(sample).contains("API_MODEL=deepseek-v4.1-flash\n# API_MODEL=deepseek-v4.1-flash-weightless");
+		assertThat(sample).contains("/v1/chat/completions");
+		assertThat(this.page.locator("#api-sample-chat-panel .copy-button").getAttribute("data-copy"))
+			.isEqualTo(sample);
+		this.page.locator(".tab-list label[for=api-sample-messages]").click();
+		assertThat(this.page.locator("#api-sample-chat-panel")).isHidden();
+		assertThat(this.page.locator("#api-sample-messages-panel code")).containsText("/v1/messages");
+		assertThat(this.page.locator("#api-sample-messages-panel code")).containsText("\"effort\": \"low\"");
+		this.page.locator(".tab-list label[for=api-sample-claude]").click();
+		assertThat(this.page.locator("#api-sample-claude-panel code")).containsText("unset ANTHROPIC_API_KEY");
+		assertThat(this.page.locator("#api-sample-claude-panel code")).containsText("ANTHROPIC_BASE_URL=\"$API_URL\"");
+		assertThat(this.page.locator("#api-sample-claude-panel code")).containsText("CLAUDE_CODE_EFFORT_LEVEL=low");
+
+		// An unreachable LLM API does not cost the user the token
+		MOCK_MODELS_SERVER.available(false);
+		this.page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Issue another token")).click();
+		assertThat(this.page.locator("input[name=duration]")).hasValue("1");
+		assertThat(this.page.locator("#api-sample-chat-panel code")).containsText("API_TOKEN=CHANGEME");
+		this.page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Issue token")).click();
+		assertThat(this.page.getByText("Token issued")).isVisible();
+		assertThat(this.page.locator(".models-note"))
+			.containsText("The LLM API is currently unavailable. Please try again in a moment.");
+		assertThat(this.page.locator("#api-sample-chat-panel code")).containsText("API_MODEL=CHANGEME");
+		MOCK_MODELS_SERVER.available(true);
 
 		Map<String, Object> metadata = JSONObjectUtils.parse(fetch("/.well-known/openid-configuration"));
 		assertThat(metadata).containsEntry("issuer", baseUrl);
@@ -176,6 +231,61 @@ class BrowserE2ETest {
 		assertThat(this.page.locator(".group-limit")).containsText("This account cannot issue tokens");
 		assertThat(this.page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Issue token")))
 			.isDisabled();
+	}
+
+	/**
+	 * Minimal LLM API that serves {@code /v1/models} and can be switched to an error
+	 * response.
+	 */
+	static class MockModelsServer {
+
+		private final HttpServer server;
+
+		private volatile boolean available = true;
+
+		private volatile @Nullable String authorization;
+
+		MockModelsServer() {
+			try {
+				this.server = HttpServer.create(new InetSocketAddress(0), 0);
+			}
+			catch (IOException e) {
+				throw new UncheckedIOException(e);
+			}
+			this.server.createContext("/v1/models", this::handle);
+			this.server.setExecutor(Executors.newSingleThreadExecutor());
+			this.server.start();
+		}
+
+		String baseUrl() {
+			return "http://localhost:" + this.server.getAddress().getPort();
+		}
+
+		void available(boolean available) {
+			this.available = available;
+		}
+
+		@Nullable String authorization() {
+			return this.authorization;
+		}
+
+		private void handle(HttpExchange exchange) throws IOException {
+			this.authorization = exchange.getRequestHeaders().getFirst("Authorization");
+			if (!this.available) {
+				exchange.sendResponseHeaders(503, -1);
+				exchange.close();
+				return;
+			}
+			byte[] body = """
+					{"object":"list","data":[{"id":"deepseek-v4.1-flash"},{"id":"deepseek-v4.1-flash-weightless"}]}"""
+				.getBytes(StandardCharsets.UTF_8);
+			exchange.getResponseHeaders().add("Content-Type", "application/json");
+			exchange.sendResponseHeaders(200, body.length);
+			try (OutputStream out = exchange.getResponseBody()) {
+				out.write(body);
+			}
+		}
+
 	}
 
 	private String fetch(String path) {

@@ -20,8 +20,23 @@
     <div><dt>Token ID</dt><dd>{{tokenId}}</dd></div>
   </dl>
 
+  <section class="models" aria-label="Models this token can call">
+    <h3>Models this token can call</h3>
+    {{#modelsUnavailable}}
+    <p class="models-note">The LLM API is currently unavailable. Please try again in a moment.</p>
+    {{/modelsUnavailable}}
+    {{^modelsUnavailable}}
+    <ul class="model-list">{{#models}}<li><code>{{.}}</code></li>{{/models}}</ul>
+    {{/modelsUnavailable}}
+    {{#modelsEmpty}}
+    <p class="models-note">No models are currently available.</p>
+    {{/modelsEmpty}}
+  </section>
+
   <div class="actions">
     <button type="button" class="button-secondary"
             hx-get="/app/token/form" hx-target="#token-flow" hx-swap="outerHTML">Issue another token</button>
   </div>
 </section>
+
+{{#samplesOutOfBand}}{{>fragments/api-samples}}{{/samplesOutOfBand}}
