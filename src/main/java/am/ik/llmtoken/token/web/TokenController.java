@@ -161,7 +161,6 @@ public class TokenController {
 		model.addAttribute("canIssue", limit.maxHours() > 0);
 		model.addAttribute("limitedByGroups", !limit.limitingGroups().isEmpty());
 		model.addAttribute("groupNames", String.join(", ", limit.limitingGroups()));
-		model.addAttribute("units", List.of(new Unit("hours", "Hours"), new Unit("days", "Days")));
 	}
 
 	private void addPageModel(Model model, Authentication authentication) {
@@ -176,12 +175,6 @@ public class TokenController {
 
 	private static String formatHours(long hours) {
 		return hours == 1 ? "1 hour" : "%d hours".formatted(hours);
-	}
-
-	/**
-	 * One option of the validity unit select.
-	 */
-	record Unit(String value, String label) {
 	}
 
 }

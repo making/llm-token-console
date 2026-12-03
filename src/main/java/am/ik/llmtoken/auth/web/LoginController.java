@@ -2,6 +2,7 @@ package am.ik.llmtoken.auth.web;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -27,10 +28,12 @@ public class LoginController {
 	@GetMapping("/login")
 	public String login(@RequestParam(name = "logout", required = false) String logout,
 			@RequestParam(name = "error", required = false) String error, Model model) {
-		List<OidcProvider> providers = this.clientProperties.getRegistration()
+		// Maps, not a record: JMustache reads record accessors reflectively, which a
+		// native image cannot do without registering the record for reflection.
+		List<Map<String, String>> providers = this.clientProperties.getRegistration()
 			.entrySet()
 			.stream()
-			.map(entry -> new OidcProvider(entry.getKey(),
+			.map(entry -> Map.of("registrationId", entry.getKey(), "clientName",
 					Objects.requireNonNullElseGet(entry.getValue().getClientName(),
 							() -> toClientName(entry.getKey()))))
 			.toList();
@@ -43,12 +46,6 @@ public class LoginController {
 
 	private static String toClientName(String registrationId) {
 		return Arrays.stream(registrationId.split("-")).map(StringUtils::capitalize).collect(Collectors.joining(" "));
-	}
-
-	/**
-	 * One login button on the login page.
-	 */
-	record OidcProvider(String registrationId, String clientName) {
 	}
 
 }

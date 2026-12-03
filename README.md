@@ -144,6 +144,20 @@ already cached it only performs a version check.
 The E2E test starts a mock OIDC provider in-process, logs in through it, generates a token, and verifies
 the token against the application's own discovery document and JWKS.
 
+### Native image
+
+```bash
+./mvnw -Pnative native:compile
+./target/llm-token-console
+```
+
+The `native` profile runs Spring AOT processing and then GraalVM `native-image`, so `JAVA_HOME` must
+point to a GraalVM JDK. Startup takes well under a second.
+
+Keep Mustache view models as maps. JMustache reads record accessors reflectively, which a native image
+cannot do without registering the record; the login page failed with `No method or field with name
+'registrationId'` until `LoginController` switched to maps.
+
 ### Static resources
 
 The build bundles the client scripts in `src/main/resources/static/js` into `app.min.js` with the
