@@ -1,0 +1,154 @@
+# llm-token-console
+
+A small web console that authenticates a user through an OIDC provider and issues a personal JWT for an
+LLM API. The same application publishes the OIDC discovery document and JWKS that the LLM API uses to
+validate those tokens.
+
+## When to use it
+
+Use this console when:
+
+- the LLM API accepts bearer JWTs and validates them against a JWKS, and
+- users should issue their own short-lived tokens after logging in through your identity provider, and
+- you do not want to run a full OAuth 2.0 authorization server.
+
+The console is not an authorization server. It does not implement the authorization or token endpoints
+that OAuth 2.0 clients expect; it only issues tokens for users who have already logged in through the
+configured OIDC provider.
+
+## How it works
+
+1. The user opens the console and logs in through the configured OIDC provider.
+2. The user chooses a token lifetime and submits the form (htmx partial update).
+3. The console signs an RS256 JWT with its private key.
+4. The LLM API reads `/.well-known/openid-configuration`, fetches `jwks_uri`, and verifies the token
+   signature and claims.
+
+## Token claims
+
+| Claim | Value |
+|---|---|
+| `iss` | Base URL of this console |
+| `sub` | User name from the OIDC id token (`email` by default) |
+| `aud` | User name from `llm-token.audience.username-claim` plus `llm-token.audience.suffix` |
+| `iat` | Issue time |
+| `exp` | Issue time plus the selected lifetime |
+| `jti` | Random token ID |
+| `scope` | `llm:invoke` |
+
+### Audience
+
+The audience is derived from the logged-in user:
+
+```properties
+llm-token.audience.username-claim=preferred_username
+llm-token.audience.suffix=.llm.example.com
+```
+
+With `preferred_username=making` the audience is `making.llm.example.com`. When the claim is
+absent, the value of `Authentication#getName()` is used instead. An empty suffix issues the user
+name as the audience.
+
+## Endpoints
+
+| Method | Path | Authentication | Purpose |
+|---|---|---|---|
+| GET | `/token` | OIDC login | Token generation page |
+| GET | `/app/token/form` | OIDC login | htmx fragment: reset the form |
+| POST | `/app/token` | OIDC login | htmx fragment: issue a token |
+| GET | `/.well-known/openid-configuration` | Public | OIDC discovery document |
+| GET | `/openid/v1/jwks` | Public | Public signing keys |
+
+## Configuration
+
+All settings have defaults except the OIDC client credentials.
+
+| Environment variable | Property | Default |
+|---|---|---|
+| `LLM_TOKEN_USERNAME_CLAIM` | `llm-token.audience.username-claim` | `preferred_username` |
+| `LLM_TOKEN_AUDIENCE_SUFFIX` | `llm-token.audience.suffix` | (empty) |
+| `LLM_TOKEN_MAX_VALIDITY_HOURS` | `llm-token.max-validity-hours` | `8760` |
+| `OIDC_CLIENT_ID` | `spring.security.oauth2.client.registration.oidc.client-id` | `llm-token-console` |
+| `OIDC_CLIENT_SECRET` | `spring.security.oauth2.client.registration.oidc.client-secret` | `not-set` |
+| `OIDC_CLIENT_NAME` | `spring.security.oauth2.client.registration.oidc.client-name` | `OIDC` |
+| `OIDC_ISSUER_URI` | `spring.security.oauth2.client.provider.oidc.issuer-uri` | (required) |
+| `OIDC_SCOPES` | `spring.security.oauth2.client.registration.oidc.scope` | `openid,email,profile,groups` |
+
+Only the issuer URI is needed. Spring Boot resolves the authorization, token, userinfo and JWKS
+endpoints from the issuer's discovery document when the application starts, so the identity provider
+must be reachable at startup. Setting any of those endpoints explicitly is not necessary and they
+would override the discovered values.
+
+### Per-group token lifetime
+
+The longest token lifetime a user may request is derived from the groups in the OIDC groups claim.
+Configure one upper bound per group in hours:
+
+```properties
+llm-token.groups.claim=groups
+llm-token.groups.max-validity[maki-llm\:trial]=1h
+llm-token.groups.max-validity[maki-llm\:bronze]=2d
+llm-token.groups.max-validity[maki-llm\:silver]=14d
+llm-token.groups.max-validity[maki-llm\:gold]=30d
+llm-token.groups.max-validity[maki-llm\:platinum]=365d
+```
+
+- Values use Spring Boot's duration format, e.g. `8h`, `2d`, `14d`.
+- The effective bound is the longest bound among the user's groups.
+- Each configured bound is clamped to `[1 hour, llm-token.max-validity-hours]`.
+- A user in no configured group cannot issue tokens (bound 0); the form is disabled.
+- Group names containing `.`, `:` or `@` need the bracket notation and escaping as shown
+  above; in YAML, quote the key instead.
+
+The token page lists the user's groups and shows the applicable bound with the groups that set it.
+
+### Signing keys
+
+By default the console generates an ephemeral RSA key pair at startup and logs a warning. Tokens
+become invalid when the process restarts, and the JWKS changes. Configure a persistent key pair in
+production:
+
+```properties
+llm-token.jwt.public-key=file:/etc/llm-token-console/public.pem
+llm-token.jwt.private-key=file:/etc/llm-token-console/private.pem
+```
+
+Both keys must be RSA in PEM format. When neither is set the ephemeral key pair is used; setting only
+one fails startup.
+
+## Run
+
+```bash
+export OIDC_CLIENT_ID=your-client-id
+export OIDC_CLIENT_SECRET=your-client-secret
+export OIDC_ISSUER_URI=https://idp.example.com
+./mvnw spring-boot:run
+```
+
+Open `http://localhost:8080/`.
+
+## Build and test
+
+```bash
+./mvnw spring-javaformat:apply test
+```
+
+The browser E2E test uses Playwright with Chromium. The build installs Chromium in the
+`process-test-classes` phase, so a plain `./mvnw test` is enough. When running the test from an IDE, run
+`./mvnw process-test-classes` once beforehand.
+
+Skipping the tests also skips the browser install: `-DskipTests` or `-Dmaven.test.skip=true` sets
+`exec.skip=true` automatically. The install itself is idempotent; when the matching Chromium revision is
+already cached it only performs a version check.
+
+The E2E test starts a mock OIDC provider in-process, logs in through it, generates a token, and verifies
+the token against the application's own discovery document and JWKS.
+
+### Static resources
+
+The build bundles the client scripts in `src/main/resources/static/js` into `app.min.js` with the
+Closure Compiler (`closure-compiler-maven-plugin`). Vendored files under `vendor/` are not bundled.
+
+The templates reference CSS and JS through the `src` lambda (`MustacheConfig`), which adds a content
+hash to the URL. Together with `spring.web.resources.chain.strategy.content.enabled=true` this allows
+a one-year cache, and `server.compression.enabled=true` compresses the responses.

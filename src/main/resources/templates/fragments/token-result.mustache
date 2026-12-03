@@ -1,0 +1,27 @@
+<section class="issue-sheet" id="token-flow">
+  <div class="sheet-head">
+    <h2>Token issued</h2>
+    <p>Copy it now. It cannot be shown again.</p>
+  </div>
+
+  <div class="token-box">
+    <code class="token"><span class="part part-header">{{tokenHeader}}</span>.<span class="part part-payload">{{tokenPayload}}</span>.<span class="part part-signature">{{tokenSignature}}</span></code>
+    <button type="button" class="copy-button" data-copy="{{token}}">
+      <span data-copy-label>Copy</span>
+    </button>
+  </div>
+
+  <dl class="claims">
+    <div><dt>Subject</dt><dd>{{subject}}</dd></div>
+    <div><dt>Audience</dt><dd>{{audience}}</dd></div>
+    <div><dt>Scope</dt><dd>{{scope}}</dd></div>
+    <div><dt>Issued</dt><dd>{{issuedAt}}</dd></div>
+    <div><dt>Expires</dt><dd>{{expiresAt}}</dd></div>
+    <div><dt>Token ID</dt><dd>{{tokenId}}</dd></div>
+  </dl>
+
+  <div class="actions">
+    <button type="button" class="button-secondary"
+            hx-get="/app/token/form" hx-target="#token-flow" hx-swap="outerHTML">Issue another token</button>
+  </div>
+</section>

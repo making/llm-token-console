@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{title}}</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="{{#src}}/css/app.css{{/src}}">
+  <script src="{{#src}}/js/vendor/htmx.min.js{{/src}}"></script>
+  <script src="{{#src}}/js/app.min.js{{/src}}"></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a href="/token" class="brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="brand-name">LLM Token Console</span>
+    </a>
+    <nav class="header-nav">
+      <span class="nav-user">{{userName}}</span>
+      <form action="/logout" method="post" class="logout-form">
+        {{#_csrf}}<input type="hidden" name="_csrf" value="{{_csrf.token}}"/>{{/_csrf}}
+        <button type="submit" class="link-button">Log out</button>
+      </form>
+    </nav>
+  </div>
+</header>

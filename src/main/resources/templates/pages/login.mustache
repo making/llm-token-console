@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{title}} - LLM Token Console</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="{{#src}}/css/app.css{{/src}}">
+</head>
+<body class="login-page">
+<main class="login-sheet">
+  <div class="login-brand">
+    <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="brand-name">LLM Token Console</span>
+  </div>
+  <h1>Sign in to issue your key.</h1>
+  <p class="lede">Your identity provider confirms who you are. Your groups decide how long your token can live.</p>
+
+  {{#loggedOut}}
+  <div class="alert alert-info" role="status">You have been logged out.</div>
+  {{/loggedOut}}
+  {{#loginFailed}}
+  <div class="alert" role="alert">Login failed. Try again.</div>
+  {{/loginFailed}}
+
+  <div class="login-actions">
+    {{#providers}}
+    <a class="provider-button" href="/oauth2/authorization/{{registrationId}}">
+      <span>Log in with {{clientName}}</span>
+      <span class="provider-note">Continue</span>
+    </a>
+    {{/providers}}
+  </div>
+</main>
+</body>
+</html>

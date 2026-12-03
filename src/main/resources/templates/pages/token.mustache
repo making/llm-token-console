@@ -1,0 +1,50 @@
+{{>layouts/head}}
+<main class="desk">
+  <aside class="account" aria-label="Account">
+    <h2 class="rail-title">Account</h2>
+    <dl class="data">
+      <div>
+        <dt>Signed in</dt>
+        <dd class="value-mono">{{userName}}</dd>
+      </div>
+      <div>
+        <dt>Groups</dt>
+        <dd class="user-groups">
+          {{#hasGroups}}
+          <ul class="group-list">{{#groups}}<li>{{.}}</li>{{/groups}}</ul>
+          {{/hasGroups}}
+          {{^hasGroups}}<span class="muted">None provided</span>{{/hasGroups}}
+        </dd>
+      </div>
+      <div>
+        <dt>Audience</dt>
+        <dd class="value-mono">{{audience}}</dd>
+      </div>
+      <div>
+        <dt>Longest lifetime</dt>
+        <dd class="value-mono">{{#canIssue}}{{maxValidityLabel}}{{/canIssue}}{{^canIssue}}None{{/canIssue}}</dd>
+      </div>
+    </dl>
+  </aside>
+
+  <div class="workspace">
+    <header class="page-head">
+      <h1>Get your key<br>to the model.</h1>
+      <p class="lede">Issue a personal JWT for <code>{{audience}}</code>. The token is signed here and the LLM API
+        verifies it against our published keys.</p>
+    </header>
+
+    <div id="token-flow">
+      {{>fragments/token-form}}
+    </div>
+
+    <section class="api-note">
+      <h2>For the API</h2>
+      <p>The LLM API reads the signing keys from <code>/.well-known/openid-configuration</code> and verifies tokens
+        against <code>/openid/v1/jwks</code>.</p>
+    </section>
+
+    {{>layouts/footer}}
+  </div>
+</main>
+{{>layouts/tail}}

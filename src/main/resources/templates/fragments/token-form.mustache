@@ -1,0 +1,35 @@
+<section class="issue-sheet" id="token-flow">
+  <div class="sheet-head">
+    <h2>Issue a token</h2>
+    <p>Your groups set the maximum lifetime. Shorter is safer.</p>
+  </div>
+
+  <form id="token-form" hx-post="/app/token" hx-target="#token-flow" hx-swap="outerHTML">
+    {{#_csrf}}<input type="hidden" name="_csrf" value="{{_csrf.token}}"/>{{/_csrf}}
+    <label class="field">
+      <span class="field-label">Lifetime</span>
+      <span class="duration">
+        <input type="number" name="duration" min="1" step="1" value="{{defaultDuration}}" required{{^canIssue}} disabled{{/canIssue}}/>
+        <select name="unit"{{^canIssue}} disabled{{/canIssue}}>
+          <option value="hours"{{#hoursSelected}} selected{{/hoursSelected}}>hours</option>
+          <option value="days"{{#daysSelected}} selected{{/daysSelected}}>days</option>
+        </select>
+      </span>
+    </label>
+
+    {{#limitedByGroups}}
+    <p class="hint group-limit">You are in <code>{{groupNames}}</code>, so the longest token you can issue is {{maxValidityLabel}}.</p>
+    {{/limitedByGroups}}
+    {{^limitedByGroups}}
+    <p class="hint group-limit">This account cannot issue tokens. An administrator has to add you to a group with a lifetime limit.</p>
+    {{/limitedByGroups}}
+
+    {{#hasError}}
+    <div class="alert" role="alert">{{error}}</div>
+    {{/hasError}}
+
+    <div class="actions">
+      <button type="submit" class="button"{{^canIssue}} disabled{{/canIssue}}>Issue token</button>
+    </div>
+  </form>
+</section>
