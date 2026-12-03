@@ -40,7 +40,7 @@ public record ApiSamples(String apiUrl, String token, List<String> models) {
 
 	private static final String MESSAGES = """
 			curl "$API_URL/v1/messages" \\
-			  -H "x-api-key: $API_TOKEN" \\
+			  -H "Authorization: Bearer $API_TOKEN" \\
 			  -H "anthropic-version: 2023-06-01" \\
 			  -H "Content-Type: application/json" \\
 			  -d '{
