@@ -1,8 +1,8 @@
-image: ghcr.io/making/llm-token-console@sha256:69ceaf3be8b29140a49fe8c38d976c797b7aec6821a941fc410eaa5c620870fb
-git_revision: 76ff58c0477d673711817bfc0cad23651096a1e5
+image: ghcr.io/making/llm-token-console@sha256:4243ecdf9632dadc5dbb6baefe682eb386a77c33b888aed78c1322cec43bd151
+git_revision: 0aee48c0ce4cbaf5d1c4bb4412d13b9ec4af60b8
 deployment:
   image:
     repository: ghcr.io/making/llm-token-console
-    digest: sha256:69ceaf3be8b29140a49fe8c38d976c797b7aec6821a941fc410eaa5c620870fb
+    digest: sha256:4243ecdf9632dadc5dbb6baefe682eb386a77c33b888aed78c1322cec43bd151
   podLabels:
-    github.com/revision: 76ff58c0477d673711817bfc0cad23651096a1e5
+    github.com/revision: 0aee48c0ce4cbaf5d1c4bb4412d13b9ec4af60b8
