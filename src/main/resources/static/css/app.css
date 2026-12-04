@@ -47,6 +47,10 @@
   --signal-wash: #f5e0d8;
   --sans: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  /* One page column for every screen: the header, the token page and the usage
+     dashboard share it, so their left and right edges line up. */
+  --page-width: 1280px;
+  --page-gutter: clamp(16px, 3.2vw, 44px);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -117,9 +121,9 @@ code {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  max-width: 1160px;
+  max-width: var(--page-width);
   margin: 0 auto;
-  padding: 0.9rem 2rem;
+  padding: 0.9rem var(--page-gutter);
 }
 
 .brand {
@@ -172,6 +176,15 @@ code {
   font-size: 0.88rem;
 }
 
+.nav-link {
+  color: var(--ink-2);
+  font-size: 0.88rem;
+}
+
+.nav-link:hover {
+  color: var(--petrol);
+}
+
 .nav-user {
   font-family: var(--mono);
   font-size: 0.76rem;
@@ -201,9 +214,9 @@ code {
 .desk {
   display: grid;
   grid-template-columns: 250px minmax(0, 1fr);
-  max-width: 1160px;
+  max-width: var(--page-width);
   margin: 0 auto;
-  padding: 0 2rem;
+  padding: 0 var(--page-gutter);
 }
 
 .account {
@@ -366,7 +379,6 @@ code {
 }
 
 .hint {
-  max-width: 56ch;
   margin: 1.3rem 0 0;
   padding-left: 0.8rem;
   border-left: 3px solid var(--petrol);
@@ -777,7 +789,7 @@ code {
 @media (max-width: 860px) {
   .desk {
     grid-template-columns: 1fr;
-    padding: 0 1.25rem;
+    padding: 0 var(--page-gutter);
   }
 
   .account {
@@ -797,7 +809,7 @@ code {
   }
 
   .header-inner {
-    padding: 0.8rem 1.25rem;
+    padding: 0.8rem var(--page-gutter);
   }
 }
 

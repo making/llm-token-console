@@ -60,6 +60,9 @@ name as the audience.
 | POST | `/app/token` | OIDC login | htmx fragment: issue a token |
 | GET | `/.well-known/openid-configuration` | Public | OIDC discovery document |
 | GET | `/openid/v1/jwks` | Public | Public signing keys |
+| GET | `/usage` | OIDC login | Usage dashboard for the logged-in user |
+| GET | `/usage/models` | OIDC login | Models and one model's detail (`?model=`) |
+| GET | `/usage/requests` | OIDC login | The user's recent requests |
 | GET | `/actuator/info` | Public | Build information, including the git commit |
 | GET | `/actuator/health` | Public | Health check |
 
@@ -70,6 +73,48 @@ The build runs `git-commit-id-maven-plugin`, which writes `git.properties` into 
 time and author, tags, and whether the working tree was dirty. The file ships inside the jar and the
 native image, so a running build can be traced back to its commit. A build outside a git checkout
 omits the `git` section (`failOnNoGitDirectory=false`).
+
+## Usage dashboard
+
+`/usage` shows the logged-in user's own LLM usage: total requests and errors, the four token kinds
+(input, output, cache read, cache creation), per-day and per-hour trends, the outcome and API
+breakdowns, ranked models, the latency trace and distribution (hourly), and the newest requests.
+It is read-only and queries a Tanzu GemFire for gRPC cluster directly; there is no tunnel to the
+LLM API.
+
+### One route per user
+
+The LLM API records usage under the token's `aud`, so the dashboard reads the route
+`AudienceResolver` derives — the same value the console puts in the issued token's `aud`. Every
+query pins that route as a positional parameter, so a page can only ever show the logged-in user's
+own usage. There is no `?route=` parameter; a hand-edited URL cannot read another user's data.
+Traffic the API records under a route that is not the user's audience is not shown, and a user with
+no such usage sees an empty page.
+
+### Configuration
+
+The cluster is reached read-only through its locators (or servers directly) with the client
+certificate. All keys default to unset, in which case the dashboard says the cluster is not
+configured and the rest of the console works.
+
+| Environment variable | Property | Default |
+|---|---|---|
+| `LLM_TOKEN_USAGE_GEMFIRE_LOCATORS` | `llm-token.usage.gemfire.locators` | (none) |
+| `LLM_TOKEN_USAGE_GEMFIRE_SERVERS` | `llm-token.usage.gemfire.servers` | (none) |
+| `LLM_TOKEN_USAGE_GEMFIRE_CA_PEM` | `llm-token.usage.gemfire.ca-pem` | (system roots) |
+| `LLM_TOKEN_USAGE_GEMFIRE_CERT_PEM` | `llm-token.usage.gemfire.cert-pem` | (none) |
+| `LLM_TOKEN_USAGE_GEMFIRE_KEY_PEM` | `llm-token.usage.gemfire.key-pem` | (none) |
+| `LLM_TOKEN_USAGE_GEMFIRE_SERVER_NAME` | `llm-token.usage.gemfire.server-name` | (the address's host) |
+| `LLM_TOKEN_USAGE_GEMFIRE_TOKEN` | `llm-token.usage.gemfire.token` | (none) |
+| `LLM_TOKEN_USAGE_GEMFIRE_TIMEOUT` | `llm-token.usage.gemfire.timeout` | `5s` |
+| `LLM_TOKEN_USAGE_DAILY_REGION` | `llm-token.usage.daily-region` | `sluice_llm_usage_daily` |
+| `LLM_TOKEN_USAGE_DETAIL_REGION` | `llm-token.usage.detail-region` | `sluice_llm_usage` |
+| `LLM_TOKEN_USAGE_OUTCOMES` | `llm-token.usage.outcomes` | `true` |
+| `LLM_TOKEN_USAGE_RECENT_REQUESTS` | `llm-token.usage.recent-requests` | `true` |
+
+The locators are the cluster's gRPC (xDS) port. The certificate, key and CA are files on the file
+system and must be kept outside this repository. A cluster that is down is a state, not an error
+page: the navigation and the range stay, with the client's reason shown.
 
 ## Configuration
 
@@ -189,6 +234,9 @@ point to a GraalVM JDK. Startup takes well under a second.
 JMustache reads the accessors of view model objects reflectively. A record used as a view model
 therefore needs a `RuntimeHintsRegistrar` that registers its methods, as `LoginController` does for
 `OidcProvider`; without it the login page fails with `No method or field with name 'registrationId'`.
+`UsageRuntimeHints` registers the usage dashboard's view records the same way. The GemFire client's
+protobuf and Netty settings live in `META-INF/native-image/am.ik.llmtoken/` (`reflect-config.json`
+and the `-netty` group's `native-image.properties`).
 
 ### Static resources
 

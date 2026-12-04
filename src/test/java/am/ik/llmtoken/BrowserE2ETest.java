@@ -226,6 +226,13 @@ class BrowserE2ETest {
 		assertThat(key).isNotNull();
 		assertThat(jwt.verify(new RSASSAVerifier(key.toRSAPublicKey()))).isTrue();
 
+		// The usage dashboard reads the audience route; with no cluster configured it
+		// says so instead of failing
+		this.page.navigate(baseUrl + "/usage");
+		assertThat(this.page.locator(".usage-audience")).containsText("making.llm.example.com");
+		assertThat(this.page.locator(".state--fault")).containsText("The usage cluster is not configured.");
+		this.page.navigate(baseUrl + "/token");
+
 		this.page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Log out")).click();
 		assertThat(this.page).hasURL(Pattern.compile("/login"));
 		assertThat(this.page.getByText("You have been logged out.")).isVisible();

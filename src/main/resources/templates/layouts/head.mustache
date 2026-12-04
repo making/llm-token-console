@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{title}}</title>
+  <title>{{title}} - LLM Token Console</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="{{#src}}/css/app.css{{/src}}">
+  {{#usagePage}}<link rel="stylesheet" href="{{#src}}/css/usage.css{{/src}}">{{/usagePage}}
   <script src="{{#src}}/js/vendor/htmx.min.js{{/src}}"></script>
   <script src="{{#src}}/js/app.min.js{{/src}}"></script>
 </head>
-<body>
+<body{{#usagePage}} class="usage-page"{{/usagePage}}>
 <header class="site-header">
   <div class="header-inner">
     <a href="/token" class="brand">
@@ -17,6 +18,8 @@
       <span class="brand-name">LLM Token Console</span>
     </a>
     <nav class="header-nav">
+      <a class="nav-link" href="/token">Token</a>
+      <a class="nav-link" href="/usage">Usage</a>
       <span class="nav-user">{{userName}}</span>
       <form action="/logout" method="post" class="logout-form">
         {{#_csrf}}<input type="hidden" name="_csrf" value="{{_csrf.token}}"/>{{/_csrf}}

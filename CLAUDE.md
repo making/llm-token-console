@@ -35,6 +35,14 @@ https://github.com/making/claude-skills.
 - `oidc/web/OidcController` publishes the discovery document and JWKS. It reads the public key from
   `TokenSigner` so the JWKS always matches the key that signs tokens.
 - `auth/web/LoginController` renders one login button per configured OIDC registration.
+- `usage` is the read-only dashboard at `/usage`, `/usage/models` and `/usage/requests`. Its
+  `usage/web/UsageController` resolves the route with `token/AudienceResolver` — the same value as
+  the issued token's `aud` — and every query pins it (`AND r.route = $3`). No request parameter
+  selects a route. A cluster that is down, or not configured, is a rendered state, not an error.
+- `usage/UsageQueries` and `GemfireUsageReader` read the two `llm-usage` regions through the
+  `gemfire` package: a verbatim copy of sluice's `sluice-gemfire` client (`am.ik.sluice.gemfire`)
+  and its protos, with the package renamed and the client's write methods kept. Do not redesign
+  it here; fix it upstream.
 - The build runs `git-commit-id-maven-plugin` to write `git.properties`, and
   `management.info.git.mode=full` exposes it at `/actuator/info` (public, like the discovery
   endpoints) so the commit behind a running build is visible.
@@ -64,6 +72,11 @@ https://github.com/making/claude-skills.
   fields the compiler cannot parse.
 
 ## Testing
+
+`GemfireClusterTest` runs the copied GemFire client against an in-process service and locator;
+`GemfireUsageReaderTest` pins the OQL and its positional parameters (the route always among them);
+`UsageControllerTest` renders the pages through the controller and checks that `?route=` cannot
+change what is queried.
 
 `BrowserE2ETest` drives the built UI with Playwright and a mock OIDC provider
 (`mockoidc/MockOidcServer`, JDK `HttpServer`, runtime-generated RSA key). It verifies the whole chain:

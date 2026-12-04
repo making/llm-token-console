@@ -1,0 +1,21 @@
+{{>usage/page-top}}
+{{#view}}
+<h1 class="page-title">Models</h1>
+{{>usage/unreachable}}
+{{^error}}
+<div class="table-wrap">
+  <table class="ledger{{#hourlyMode}} ledger--hourly{{/hourlyMode}}">
+    {{#hourlyMode}}{{>usage/bucket-head-hourly}}{{/hourlyMode}}
+    {{^hourlyMode}}{{>usage/bucket-head}}{{/hourlyMode}}
+    <tbody>
+    {{#models}}
+    {{#hourlyMode}}{{>usage/bucket-row-hourly}}{{/hourlyMode}}
+    {{^hourlyMode}}{{>usage/bucket-row}}{{/hourlyMode}}
+    {{/models}}
+    {{^models}}<tr><td class="state" colspan="13">No models in this range.</td></tr>{{/models}}
+    </tbody>
+  </table>
+</div>
+{{/error}}
+{{/view}}
+{{>usage/page-bottom}}
