@@ -60,6 +60,16 @@ name as the audience.
 | POST | `/app/token` | OIDC login | htmx fragment: issue a token |
 | GET | `/.well-known/openid-configuration` | Public | OIDC discovery document |
 | GET | `/openid/v1/jwks` | Public | Public signing keys |
+| GET | `/actuator/info` | Public | Build information, including the git commit |
+| GET | `/actuator/health` | Public | Health check |
+
+### Git information
+
+The build runs `git-commit-id-maven-plugin`, which writes `git.properties` into the classpath, and
+`management.info.git.mode=full` makes `/actuator/info` report it in full: branch, commit id, commit
+time and author, tags, and whether the working tree was dirty. The file ships inside the jar and the
+native image, so a running build can be traced back to its commit. A build outside a git checkout
+omits the `git` section (`failOnNoGitDirectory=false`).
 
 ## Configuration
 

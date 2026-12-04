@@ -117,6 +117,17 @@
 	<build>
 		<plugins>
 			<plugin>
+				<!-- Writes git.properties so /actuator/info reports the commit, branch and
+				     tags the running build came from. The version and execution are managed by
+				     the Spring Boot parent. -->
+				<groupId>io.github.git-commit-id</groupId>
+				<artifactId>git-commit-id-maven-plugin</artifactId>
+				<configuration>
+					<!-- A source archive has no .git directory; it still has to build -->
+					<failOnNoGitDirectory>false</failOnNoGitDirectory>
+				</configuration>
+			</plugin>
+			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>

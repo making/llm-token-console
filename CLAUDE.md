@@ -35,6 +35,9 @@ https://github.com/making/claude-skills.
 - `oidc/web/OidcController` publishes the discovery document and JWKS. It reads the public key from
   `TokenSigner` so the JWKS always matches the key that signs tokens.
 - `auth/web/LoginController` renders one login button per configured OIDC registration.
+- The build runs `git-commit-id-maven-plugin` to write `git.properties`, and
+  `management.info.git.mode=full` exposes it at `/actuator/info` (public, like the discovery
+  endpoints) so the commit behind a running build is visible.
 - `config/SecurityConfig` permits the discovery endpoints and requires login for everything else,
   and answers an expired htmx session with `HX-Redirect` instead of swapping the login page into the
   fragment.

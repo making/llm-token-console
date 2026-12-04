@@ -215,6 +215,12 @@ class BrowserE2ETest {
 		assertThat(metadata).containsEntry("issuer", baseUrl);
 		assertThat(metadata).containsEntry("jwks_uri", baseUrl + "/openid/v1/jwks");
 
+		// The build embeds git.properties, which /actuator/info reports in full
+		Map<String, Object> info = JSONObjectUtils.parse(fetch("/actuator/info"));
+		Map<String, Object> git = JSONObjectUtils.getJSONObject(info, "git");
+		assertThat(git).containsKeys("branch", "commit", "dirty");
+		assertThat(JSONObjectUtils.getJSONObject(git, "commit")).containsKeys("id", "time", "user");
+
 		JWKSet jwks = JWKSet.parse(fetch("/openid/v1/jwks"));
 		RSAKey key = (RSAKey) jwks.getKeyByKeyId(jwt.getHeader().getKeyID());
 		assertThat(key).isNotNull();
