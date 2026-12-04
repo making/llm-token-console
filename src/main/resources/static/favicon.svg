@@ -1,4 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="12" fill="#17181a"/>
-  <text x="32" y="39" fill="#f6f5f1" font-family="ui-monospace, monospace" font-size="18" font-weight="700" text-anchor="middle">JWT</text>
+  <!-- The header's mark: three bars, petrol, ink and signal, bottom-aligned -->
+  <rect x="0.5" y="0.5" width="63" height="63" rx="12" fill="#f7f8f5" stroke="#c2cccb"/>
+  <rect x="9" y="9" width="12" height="45" fill="#0f4c5c"/>
+  <rect x="26" y="24" width="12" height="30" fill="#101a1f"/>
+  <rect x="43" y="16" width="12" height="38" fill="#d6481f"/>
 </svg>

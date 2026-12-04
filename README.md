@@ -243,6 +243,7 @@ and the `-netty` group's `native-image.properties`).
 The build bundles the client scripts in `src/main/resources/static/js` into `app.min.js` with the
 Closure Compiler (`closure-compiler-maven-plugin`). Vendored files under `vendor/` are not bundled.
 
-The templates reference CSS and JS through the `src` lambda (`MustacheConfig`), which adds a content
-hash to the URL. Together with `spring.web.resources.chain.strategy.content.enabled=true` this allows
-a one-year cache, and `server.compression.enabled=true` compresses the responses.
+The templates reference CSS, JS and the favicon through the `src` lambda (`MustacheConfig`), which
+adds a content hash to the URL. Together with
+`spring.web.resources.chain.strategy.content.enabled=true` this allows a one-year cache (a new icon
+is fetched as soon as it changes), and `server.compression.enabled=true` compresses the responses.

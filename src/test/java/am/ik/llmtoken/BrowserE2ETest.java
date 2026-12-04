@@ -134,6 +134,11 @@ class BrowserE2ETest {
 		String baseUrl = "http://localhost:" + this.port;
 		this.page.navigate(baseUrl + "/");
 		assertThat(this.page).hasURL(Pattern.compile("/login$"));
+		// the favicon carries its content hash, so a new one is never served stale
+		String favicon = Objects.requireNonNull(this.page.locator("link[rel=icon]").getAttribute("href"));
+		assertThat(favicon).matches("/favicon-[0-9a-f]+\\.svg");
+		// the hashed URL stays public, as the plain one was
+		assertThat(fetch(favicon)).contains("<svg");
 
 		this.page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Log in with Mock OIDC")).click();
 		assertThat(this.page).hasURL(baseUrl + "/token");

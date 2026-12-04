@@ -15,7 +15,7 @@ class SecurityConfig {
 		http
 		// @formatter:off
 			.authorizeHttpRequests(authz -> authz
-				.requestMatchers("/login", "/logout", "/error", "/css/**", "/js/**", "/favicon.svg",
+				.requestMatchers("/login", "/logout", "/error", "/css/**", "/js/**", "/favicon*.svg",
 						"/.well-known/**", "/openid/v1/jwks", "/actuator/health/**", "/actuator/info")
 					.permitAll()
 				.anyRequest().authenticated())
