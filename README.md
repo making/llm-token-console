@@ -55,6 +55,7 @@ name as the audience.
 
 | Method | Path | Authentication | Purpose |
 |---|---|---|---|
+| GET | `/` | OIDC login | Redirects to `/token` |
 | GET | `/token` | OIDC login | Token generation page |
 | GET | `/app/token/form` | OIDC login | htmx fragment: reset the form |
 | POST | `/app/token` | OIDC login | htmx fragment: issue a token |

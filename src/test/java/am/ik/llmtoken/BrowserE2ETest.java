@@ -142,6 +142,9 @@ class BrowserE2ETest {
 
 		this.page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Log in with Mock OIDC")).click();
 		assertThat(this.page).hasURL(baseUrl + "/token");
+		// The console has no welcome page, so the root URL is the token page
+		this.page.navigate(baseUrl + "/");
+		assertThat(this.page).hasURL(baseUrl + "/token");
 		assertThat(this.page.locator("header").getByText("user@example.com")).isVisible();
 		// The audience is the preferred_username claim plus the configured suffix
 		assertThat(this.page.locator(".lede")).containsText("making.llm.example.com");

@@ -57,6 +57,14 @@ public class TokenController {
 		this.modelsClient = modelsClient;
 	}
 
+	/**
+	 * The console has no welcome page; the root URL is the token page.
+	 */
+	@GetMapping("/")
+	public String index() {
+		return "redirect:/token";
+	}
+
 	@GetMapping("/token")
 	public String page(Authentication authentication, Model model) {
 		String audience = this.audienceResolver.resolve(authentication);
