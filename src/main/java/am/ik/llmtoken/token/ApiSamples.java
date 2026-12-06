@@ -68,7 +68,7 @@ public record ApiSamples(String apiUrl, String token, List<String> models) {
 
 	private static final String CODEX_COMMAND = """
 			export LLM_API_KEY="__TOKEN__"
-			codex "$@"
+			codex
 			# If Codex does not pick up the environment variable, restart it:
 			# pkill -f codex
 			""";
