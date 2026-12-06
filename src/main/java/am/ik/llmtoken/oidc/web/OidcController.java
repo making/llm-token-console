@@ -3,6 +3,7 @@ package am.ik.llmtoken.oidc.web;
 import java.util.List;
 import java.util.Map;
 
+import am.ik.llmtoken.LlmTokenProperties;
 import am.ik.llmtoken.token.LlmTokenClaims;
 import am.ik.llmtoken.token.TokenSigner;
 import com.nimbusds.jose.jwk.JWKSet;
@@ -19,13 +20,16 @@ public class OidcController {
 
 	private final TokenSigner tokenSigner;
 
-	public OidcController(TokenSigner tokenSigner) {
+	private final LlmTokenProperties properties;
+
+	public OidcController(TokenSigner tokenSigner, LlmTokenProperties properties) {
 		this.tokenSigner = tokenSigner;
+		this.properties = properties;
 	}
 
 	@GetMapping(path = "/.well-known/openid-configuration")
 	public Map<String, Object> openIdConfiguration(UriComponentsBuilder builder) {
-		String issuer = builder.replacePath("").build().toString();
+		String issuer = this.properties.issuerOr(builder.replacePath("").build().toString());
 		return Map.of("issuer", issuer, "jwks_uri", issuer + "/openid/v1/jwks", "response_types_supported",
 				List.of("id_token"), "subject_types_supported", List.of("public"),
 				"id_token_signing_alg_values_supported", List.of("RS256"), "scopes_supported",

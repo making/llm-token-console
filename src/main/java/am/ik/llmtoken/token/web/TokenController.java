@@ -123,7 +123,7 @@ public class TokenController {
 		String audience = this.audienceResolver.resolve(authentication);
 		try {
 			token = this.tokenIssuer.issue(TokenRequest.builder()
-				.issuer(builder.replacePath("").build().toString())
+				.issuer(this.properties.issuerOr(builder.replacePath("").build().toString()))
 				.subject(authentication.getName())
 				.audience(audience)
 				.validity(validity)

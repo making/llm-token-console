@@ -19,7 +19,7 @@ class TokenIssuerTest {
 	private static final Instant NOW = Instant.parse("2026-01-01T00:00:00Z");
 
 	private final TokenIssuer tokenIssuer = new TokenIssuer(new TokenSigner(new JwtProperties(null, null)),
-			new LlmTokenProperties(24), InstantSource.fixed(NOW));
+			new LlmTokenProperties(24, ""), InstantSource.fixed(NOW));
 
 	@Test
 	void issuesClaimsInTheRequestedRange() throws Exception {

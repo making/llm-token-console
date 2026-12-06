@@ -37,7 +37,7 @@ class TokenValidityPolicyTest {
 	}
 
 	private TokenValidityPolicy policy(Map<String, Duration> bounds) {
-		return new TokenValidityPolicy(new LlmTokenProperties(720), new GroupValidityProperties("groups", bounds));
+		return new TokenValidityPolicy(new LlmTokenProperties(720, ""), new GroupValidityProperties("groups", bounds));
 	}
 
 }
