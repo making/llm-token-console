@@ -51,6 +51,12 @@ With `preferred_username=making` the audience is `making.llm.example.com`. When 
 absent, the value of `Authentication#getName()` is used instead. An empty suffix issues the user
 name as the audience.
 
+> **The claim used for the audience must be immutable and unique per principal at the identity
+> provider.** The audience is both the token's `aud` and the usage-dashboard route, so a user who
+> can edit the claim (or whose claim collides with another user's) can obtain a token and read
+> usage under that other user's scope. Configure the IdP so `preferred_username` cannot be
+> self-edited, or point `llm-token.audience.username-claim` at an immutable claim such as `sub`.
+
 ## Endpoints
 
 | Method | Path | Authentication | Purpose |
@@ -126,17 +132,24 @@ All settings have defaults except the OIDC client credentials.
 | `LLM_TOKEN_USERNAME_CLAIM` | `llm-token.audience.username-claim` | `preferred_username` |
 | `LLM_TOKEN_AUDIENCE_SUFFIX` | `llm-token.audience.suffix` | (empty) |
 | `LLM_TOKEN_MAX_VALIDITY_HOURS` | `llm-token.max-validity-hours` | `8760` |
+| `LLM_TOKEN_ISSUER` | `llm-token.issuer` | (empty: request host) |
 | `LLM_TOKEN_API_BASE_URL` | `llm-token.api.base-url` | `https://<audience>` |
 | `OIDC_CLIENT_ID` | `spring.security.oauth2.client.registration.oidc.client-id` | `llm-token-console` |
 | `OIDC_CLIENT_SECRET` | `spring.security.oauth2.client.registration.oidc.client-secret` | `not-set` |
 | `OIDC_CLIENT_NAME` | `spring.security.oauth2.client.registration.oidc.client-name` | `OIDC` |
 | `OIDC_ISSUER_URI` | `spring.security.oauth2.client.provider.oidc.issuer-uri` | (required) |
+| `OIDC_REDIRECT_URI` | `spring.security.oauth2.client.registration.oidc.redirect-uri` | `{baseUrl}/login/oauth2/code/{registrationId}` |
 | `OIDC_SCOPES` | `spring.security.oauth2.client.registration.oidc.scope` | `openid,email,profile,groups` |
 
 Only the issuer URI is needed. Spring Boot resolves the authorization, token, userinfo and JWKS
 endpoints from the issuer's discovery document when the application starts, so the identity provider
 must be reachable at startup. Setting any of those endpoints explicitly is not necessary and they
 would override the discovered values.
+
+`LLM_TOKEN_ISSUER` and `OIDC_REDIRECT_URI` are optional. When unset, the console derives the
+advertised issuer, the JWT `iss` and the OAuth `redirect_uri` from the request host. Set them to
+absolute URLs when a reverse proxy does not forward the `Host` header, so the discovery document,
+the issued tokens and the OAuth callback stay on the public URL.
 
 ### Model list
 
