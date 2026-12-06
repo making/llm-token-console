@@ -157,7 +157,8 @@ public class TokenController {
 		model.addAttribute("sampleResponses", samples.responses());
 		model.addAttribute("sampleMessages", samples.messages());
 		model.addAttribute("sampleClaudeCode", samples.claudeCode());
-		model.addAttribute("sampleCodex", samples.codex());
+		model.addAttribute("sampleCodexConfig", samples.codexConfig());
+		model.addAttribute("sampleCodexCommand", samples.codexCommand());
 	}
 
 	private void resetSamples(Model model, Authentication authentication) {

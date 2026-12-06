@@ -52,20 +52,22 @@ public record ApiSamples(String apiUrl, String token, List<String> models) {
 			      }'
 			""";
 
-	private static final String CODEX = """
+	private static final String CODEX_CONFIG = """
 			# Put this in ~/.codex/config.toml
-			model = "$API_MODEL"
+			model = "__MODEL__"
 			model_provider = "llm-api"
 			model_reasoning_effort = "low"
 
 			[model_providers.llm-api]
 			name = "LLM API"
-			base_url = "$API_URL/v1"
+			base_url = "__API_URL__/v1"
 			wire_api = "responses"
 			stream_idle_timeout_ms = 1000000
 			env_key = "LLM_API_KEY"
+			""";
 
-			export LLM_API_KEY="$API_TOKEN"
+	private static final String CODEX_COMMAND = """
+			export LLM_API_KEY="__TOKEN__"
 			codex "$@"
 			# If Codex does not pick up the environment variable, restart it:
 			# pkill -f codex
@@ -124,11 +126,23 @@ public record ApiSamples(String apiUrl, String token, List<String> models) {
 	}
 
 	/**
-	 * A script that configures Codex to call the API.
-	 * @return the script
+	 * The Codex configuration file content, with the URL and the model filled in.
+	 * @return the config block
 	 */
-	public String codex() {
-		return preamble() + CODEX;
+	public String codexConfig() {
+		return CODEX_CONFIG.replace("__MODEL__", modelName()).replace("__API_URL__", this.apiUrl);
+	}
+
+	/**
+	 * The command that starts Codex with the issued token.
+	 * @return the command block
+	 */
+	public String codexCommand() {
+		return CODEX_COMMAND.replace("__TOKEN__", this.token);
+	}
+
+	private String modelName() {
+		return this.models.isEmpty() ? "CHANGEME" : this.models.getFirst();
 	}
 
 	private String preamble() {
