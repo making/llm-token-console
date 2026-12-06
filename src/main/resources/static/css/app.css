@@ -633,7 +633,8 @@ code {
 #api-sample-chat:checked ~ .tab-list label[for='api-sample-chat'],
 #api-sample-responses:checked ~ .tab-list label[for='api-sample-responses'],
 #api-sample-messages:checked ~ .tab-list label[for='api-sample-messages'],
-#api-sample-claude:checked ~ .tab-list label[for='api-sample-claude'] {
+#api-sample-claude:checked ~ .tab-list label[for='api-sample-claude'],
+#api-sample-codex:checked ~ .tab-list label[for='api-sample-codex'] {
   border-bottom-color: var(--signal);
   color: var(--ink);
 }
@@ -641,7 +642,8 @@ code {
 #api-sample-chat:focus-visible ~ .tab-list label[for='api-sample-chat'],
 #api-sample-responses:focus-visible ~ .tab-list label[for='api-sample-responses'],
 #api-sample-messages:focus-visible ~ .tab-list label[for='api-sample-messages'],
-#api-sample-claude:focus-visible ~ .tab-list label[for='api-sample-claude'] {
+#api-sample-claude:focus-visible ~ .tab-list label[for='api-sample-claude'],
+#api-sample-codex:focus-visible ~ .tab-list label[for='api-sample-codex'] {
   outline: 2px solid var(--signal);
   outline-offset: 2px;
 }
@@ -653,7 +655,8 @@ code {
 #api-sample-chat:checked ~ #api-sample-chat-panel,
 #api-sample-responses:checked ~ #api-sample-responses-panel,
 #api-sample-messages:checked ~ #api-sample-messages-panel,
-#api-sample-claude:checked ~ #api-sample-claude-panel {
+#api-sample-claude:checked ~ #api-sample-claude-panel,
+#api-sample-codex:checked ~ #api-sample-codex-panel {
   display: block;
 }
 

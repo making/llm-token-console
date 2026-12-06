@@ -29,7 +29,7 @@ https://github.com/making/claude-skills.
   API host (the token audience, or `llm-token.api.base-url`) with the token as a bearer token. A
   failed call never blocks the token result; the page shows an unavailable message instead.
 - `token/ApiSamples` renders the copyable samples (OpenAI Chat Completions, OpenAI Responses,
-  Anthropic Messages, Claude Code) using the same API URL the models call uses. The page renders them with
+  Anthropic Messages, Claude Code, Codex) using the same API URL the models call uses. The page renders them with
   `CHANGEME` placeholders; the result and form fragments replace the `#api-samples` section out of
   band (`hx-swap-oob`) to fill in the token and models, or reset them.
 - `oidc/web/OidcController` publishes the discovery document and JWKS. It reads the public key from

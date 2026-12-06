@@ -52,6 +52,25 @@ public record ApiSamples(String apiUrl, String token, List<String> models) {
 			      }'
 			""";
 
+	private static final String CODEX = """
+			# Put this in ~/.codex/config.toml
+			model = "$API_MODEL"
+			model_provider = "llm-api"
+			model_reasoning_effort = "low"
+
+			[model_providers.llm-api]
+			name = "LLM API"
+			base_url = "$API_URL/v1"
+			wire_api = "responses"
+			stream_idle_timeout_ms = 1000000
+			env_key = "LLM_API_KEY"
+
+			export LLM_API_KEY="$API_TOKEN"
+			codex "$@"
+			# If Codex does not pick up the environment variable, restart it:
+			# pkill -f codex
+			""";
+
 	private static final String CLAUDE_CODE = """
 			export ANTHROPIC_BASE_URL="$API_URL"
 			export ANTHROPIC_AUTH_TOKEN="$API_TOKEN"
@@ -102,6 +121,14 @@ public record ApiSamples(String apiUrl, String token, List<String> models) {
 	 */
 	public String claudeCode() {
 		return "#!/bin/bash\nunset ANTHROPIC_API_KEY\n\n" + preamble() + CLAUDE_CODE;
+	}
+
+	/**
+	 * A script that configures Codex to call the API.
+	 * @return the script
+	 */
+	public String codex() {
+		return preamble() + CODEX;
 	}
 
 	private String preamble() {

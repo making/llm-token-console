@@ -6,11 +6,13 @@
     <input type="radio" name="api-sample" id="api-sample-responses" class="tab-input">
     <input type="radio" name="api-sample" id="api-sample-messages" class="tab-input">
     <input type="radio" name="api-sample" id="api-sample-claude" class="tab-input">
+    <input type="radio" name="api-sample" id="api-sample-codex" class="tab-input">
     <div class="tab-list">
       <label for="api-sample-chat">Chat Completions</label>
       <label for="api-sample-responses">Responses</label>
       <label for="api-sample-messages">Messages</label>
       <label for="api-sample-claude">Claude Code</label>
+      <label for="api-sample-codex">Codex</label>
     </div>
     <div class="tab-panel" id="api-sample-chat-panel">
       <div class="snippet">
@@ -34,6 +36,12 @@
       <div class="snippet">
         <button type="button" class="copy-button" data-copy="{{sampleClaudeCode}}"><span data-copy-label>Copy</span></button>
         <pre><code>{{sampleClaudeCode}}</code></pre>
+      </div>
+    </div>
+    <div class="tab-panel" id="api-sample-codex-panel">
+      <div class="snippet">
+        <button type="button" class="copy-button" data-copy="{{sampleCodex}}"><span data-copy-label>Copy</span></button>
+        <pre><code>{{sampleCodex}}</code></pre>
       </div>
     </div>
   </div>
