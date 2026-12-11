@@ -214,7 +214,7 @@ llm-token.exchange.roles[github-making].bound-claims.sub[0]=repo:making/*:ref:re
 llm-token.exchange.roles[github-making].bound-claims.sub[1]=repo:making/*:ref:refs/heads/develop
 llm-token.exchange.roles[github-making].user-claim=actor
 llm-token.exchange.roles[github-making].ttl=10m
-llm-token.exchange.roles[github-making].route=cicd
+llm-token.exchange.roles[github-making].route=example.llm.example.com
 ```
 
 The role fields mirror a Vault JWT auth role:
