@@ -17,9 +17,13 @@ on:
 jobs:
   unit-test:
     uses: categolj/workflows/.github/workflows/unit-test.yaml@main
+    secrets:
+      KAGAMI_URL: ${{ secrets.KAGAMI_URL }}
   build-oci-image-jvm-amd64:
     needs: unit-test
     uses: categolj/workflows/.github/workflows/build-oci-image-jvm.yaml@main
+    secrets:
+      KAGAMI_URL: ${{ secrets.KAGAMI_URL }}
     with:
       image_name: jvm_amd64
       image_file: jvm_amd64.yaml
@@ -27,6 +31,8 @@ jobs:
   build-oci-image-jvm-aarch64:
     needs: unit-test
     uses: categolj/workflows/.github/workflows/build-oci-image-jvm.yaml@main
+    secrets:
+      KAGAMI_URL: ${{ secrets.KAGAMI_URL }}
     with:
       image_name: jvm_aarch64
       image_file: jvm_aarch64.yaml
@@ -53,6 +59,8 @@ jobs:
   build-oci-image-native-amd64:
     needs: unit-test
     uses: categolj/workflows/.github/workflows/build-oci-image-native.yaml@main
+    secrets:
+      KAGAMI_URL: ${{ secrets.KAGAMI_URL }}
     with:
       image_name: native_amd64
       image_file: native_amd64.yaml
@@ -60,6 +68,8 @@ jobs:
   build-oci-image-native-aarch64:
     needs: unit-test
     uses: categolj/workflows/.github/workflows/build-oci-image-native.yaml@main
+    secrets:
+      KAGAMI_URL: ${{ secrets.KAGAMI_URL }}
     with:
       image_name: native_aarch64
       image_file: native_aarch64.yaml
