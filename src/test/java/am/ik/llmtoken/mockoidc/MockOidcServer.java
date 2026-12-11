@@ -114,6 +114,15 @@ public class MockOidcServer implements AutoCloseable {
 		return this;
 	}
 
+	/**
+	 * Mints an RS256-signed JWT with the given claims, using the same key as the JWKS.
+	 * @param claims the claims to sign
+	 * @return the serialized JWT
+	 */
+	public String mintToken(Map<String, Object> claims) {
+		return idToken(claims);
+	}
+
 	private String discovery() {
 		Map<String, Object> claims = new LinkedHashMap<>();
 		claims.put("issuer", issuer());

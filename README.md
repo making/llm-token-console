@@ -65,6 +65,7 @@ name as the audience.
 | GET | `/token` | OIDC login | Token generation page |
 | GET | `/app/token/form` | OIDC login | htmx fragment: reset the form |
 | POST | `/app/token` | OIDC login | htmx fragment: issue a token |
+| POST | `/api/token-exchange` | External OIDC bearer token | Exchange a trusted CI token for a short-lived LLM token |
 | GET | `/.well-known/openid-configuration` | Public | OIDC discovery document |
 | GET | `/openid/v1/jwks` | Public | Public signing keys |
 | GET | `/usage` | OIDC login | Usage dashboard for the logged-in user |
@@ -192,6 +193,103 @@ llm-token.groups.max-validity[maki-llm\:platinum]=365d
   above; in YAML, quote the key instead.
 
 The token page lists the user's groups and shows the applicable bound with the groups that set it.
+
+### CI token exchange
+
+CI jobs can exchange a trusted OIDC provider's JWT (for example, a GitHub Actions OIDC token) for a
+short-lived LLM token. The console verifies the external token against the provider's discovery
+document and JWKS, checks the configured role, and re-signs a token with its own key. The LLM API
+keeps validating the same JWKS; no change is needed there.
+
+The endpoint is disabled by default:
+
+```properties
+llm-token.exchange.enabled=true
+llm-token.exchange.max-validity=15m
+
+llm-token.exchange.roles[github-making].issuer=https://token.actions.githubusercontent.com
+llm-token.exchange.roles[github-making].bound-audiences[0]=llm-token-console
+llm-token.exchange.roles[github-making].bound-claims-type=glob
+llm-token.exchange.roles[github-making].bound-claims.sub[0]=repo:making/*:ref:refs/heads/main
+llm-token.exchange.roles[github-making].bound-claims.sub[1]=repo:making/*:ref:refs/heads/develop
+llm-token.exchange.roles[github-making].user-claim=actor
+llm-token.exchange.roles[github-making].ttl=10m
+llm-token.exchange.roles[github-making].route=cicd
+```
+
+The role fields mirror a Vault JWT auth role:
+
+| Field | Meaning |
+|---|---|
+| `issuer` | The external provider's issuer URL. HTTPS is required (HTTP is allowed for loopback). |
+| `bound-audiences` | The external token's `aud` must contain one of these values exactly. |
+| `bound-claims-type` | `string` (default) or `glob`. |
+| `bound-claims` | Every configured claim must match. The patterns of one claim are alternatives. |
+| `user-claim` | The claim used as the issued token's `sub`. Default `sub`. |
+| `ttl` | The issued token lifetime. Clamped to `llm-token.exchange.max-validity`. |
+| `route` | The issued token's `aud`, i.e. the LLM API route and usage route. |
+
+In a glob, `*` and `?` do not cross `/`, matching Vault's `path.Match`. A claim whose value is an
+array matches when any element matches.
+
+`bound-audiences` is the intended-recipient check, not an org restriction. Any workflow can request
+any audience, so the org and repository restriction comes from `bound-claims`. Use a dedicated
+audience such as `llm-token-console` so that a token minted for another service cannot be replayed
+to the console. Pinning `repository_id` and `workflow_ref` is stronger than matching repository
+names in `sub`, because names can be reused after a rename or transfer.
+
+The exchange is stateless and uses the external token as the bearer credential:
+
+```bash
+curl -sS -X POST "$CONSOLE_URL/api/token-exchange" \
+  -H "Authorization: Bearer $EXTERNAL_TOKEN"
+```
+
+```json
+{
+  "access_token": "eyJ...",
+  "token_type": "Bearer",
+  "expires_in": 600,
+  "scope": "llm:invoke",
+  "audience": "cicd"
+}
+```
+
+The issued token carries `ci_issuer` and `ci_rule` in addition to the normal claims. The external
+token's `jti` is remembered until it expires, so the same token cannot be exchanged twice on the
+same instance. A missing `Authorization` header returns `400`; an invalid, expired, replayed or
+unknown-issuer token returns `401`; a token that matches no role returns `403`; and an unreachable
+provider returns `503`.
+
+#### GitHub Actions
+
+```yaml
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  llm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        id: oidc
+        with:
+          script: |
+            core.setOutput('token', await core.getIDToken('llm-token-console'))
+
+      - name: Exchange for an LLM token
+        run: |
+          RESPONSE=$(curl -sS -X POST "$CONSOLE_URL/api/token-exchange" \
+            -H "Authorization: Bearer ${{ steps.oidc.outputs.token }}")
+          echo "LLM_TOKEN=$(echo "$RESPONSE" | jq -r .access_token)" >> "$GITHUB_ENV"
+
+      - run: |
+          curl "$API_URL/v1/chat/completions" \
+            -H "Authorization: Bearer $LLM_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d '{"model":"...","messages":[{"role":"user","content":"Hello"}]}'
+```
 
 ### Signing keys
 

@@ -35,6 +35,11 @@ https://github.com/making/claude-skills.
 - `oidc/web/OidcController` publishes the discovery document and JWKS. It reads the public key from
   `TokenSigner` so the JWKS always matches the key that signs tokens.
 - `auth/web/LoginController` renders one login button per configured OIDC registration.
+- `exchange` exchanges a trusted external OIDC token (GitHub Actions, GitLab CI, ...) for a
+  short-lived LLM token at `POST /api/token-exchange`. Roles mirror Vault JWT auth roles
+  (`bound-audiences`, `bound-claims` with `string`/`glob`, `user-claim`, `ttl`, `route`). The
+  endpoint is stateless and disabled by default; `SecurityConfig` gives `/api/**` its own chain.
+  The external JWKS is fetched lazily and cached per issuer, and `jti` replay is guarded in memory.
 - `usage` is the read-only dashboard at `/usage`, `/usage/models` and `/usage/requests`. Its
   `usage/web/UsageController` resolves the route with `token/AudienceResolver` — the same value as
   the issued token's `aud` — and every query pins it (`AND r.route = $3`). No request parameter
@@ -63,6 +68,11 @@ https://github.com/making/claude-skills.
 - **The console is not an authorization server.** The discovery document advertises the subset a
   resource server needs (`issuer`, `jwks_uri`, signing algorithms, claims). Do not add authorization
   or token endpoints here.
+- **CI tokens are exchanged, not issued by an authorization server.** The console validates the
+  external token itself and re-signs with its own key, so the LLM API keeps validating one JWKS.
+  `bound-audiences` is the intended-recipient check, not an org restriction; the org/repo
+  restriction comes from `bound-claims`. Use a dedicated audience so a token minted for another
+  service cannot be replayed.
 - **Record view models need reflection hints.** JMustache reads record accessors reflectively, so a
   native image needs a `RuntimeHintsRegistrar` for them (`LoginController.OidcProviderHints`). Without
   it the login page fails with `No method or field with name 'registrationId'`.
