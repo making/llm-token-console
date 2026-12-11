@@ -226,11 +226,15 @@ The role fields mirror a Vault JWT auth role:
 | `bound-claims-type` | `string` (default) or `glob`. |
 | `bound-claims` | Every configured claim must match. The patterns of one claim are alternatives. |
 | `user-claim` | The claim used as the issued token's `sub`. Default `sub`. |
-| `ttl` | The issued token lifetime. Clamped to `llm-token.exchange.max-validity`. |
+| `ttl` | The default issued token lifetime. Clamped to `llm-token.exchange.max-validity`; a request can override it with `?ttl=`. |
 | `route` | The issued token's `aud`, i.e. the LLM API route and usage route. |
 
 In a glob, `*` and `?` do not cross `/`, matching Vault's `path.Match`. A claim whose value is an
 array matches when any element matches.
+
+`max-validity` must be between 5 minutes and 2 hours. A CI job uses the exchanged token for its
+whole run and cannot refresh it, so set `max-validity` and the role's `ttl` longer than the longest
+job. A job that outlives its token fails with `401` in the middle of the run.
 
 `bound-audiences` is the intended-recipient check, not an org restriction. Any workflow can request
 any audience, so the org and repository restriction comes from `bound-claims`. Use a dedicated
@@ -244,6 +248,10 @@ The exchange is stateless and uses the external token as the bearer credential:
 curl -sS -X POST "$CONSOLE_URL/api/token-exchange" \
   -H "Authorization: Bearer $EXTERNAL_TOKEN"
 ```
+
+Pass `?ttl=` to choose the lifetime for this exchange, for example `?ttl=45m`. It overrides the
+role's `ttl` and must be between 5 minutes and `max-validity`; anything else returns `400`. Without
+it the role's `ttl` applies.
 
 ```json
 {

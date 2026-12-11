@@ -8,6 +8,7 @@ import java.util.Map;
 import am.ik.llmtoken.token.TokenIssuer;
 import am.ik.llmtoken.token.TokenIssuer.TokenRequest;
 import com.nimbusds.jwt.SignedJWT;
+import org.jspecify.annotations.Nullable;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 
@@ -40,9 +41,11 @@ public class TokenExchangeService {
 	 * Exchange the external token.
 	 * @param externalToken the serialized external OIDC token
 	 * @param consoleIssuer the issuer of this console
+	 * @param requestedTtl the lifetime the caller asks for, or {@code null} to use the
+	 * role's ttl
 	 * @return the issued LLM token
 	 */
-	public IssuedToken exchange(String externalToken, String consoleIssuer) {
+	public IssuedToken exchange(String externalToken, String consoleIssuer, @Nullable Duration requestedTtl) {
 		if (!this.properties.enabled()) {
 			throw new TokenExchangeException(TokenExchangeException.ErrorCode.DISABLED, "Token exchange is disabled.");
 		}
@@ -70,7 +73,7 @@ public class TokenExchangeService {
 			throw new TokenExchangeException(TokenExchangeException.ErrorCode.INVALID_TOKEN,
 					"The external token has already been exchanged.");
 		}
-		Duration validity = validity(match.role());
+		Duration validity = validity(match.role(), requestedTtl);
 		String token = this.tokenIssuer.issue(TokenRequest.builder()
 			.issuer(consoleIssuer)
 			.subject(subject)
@@ -96,9 +99,17 @@ public class TokenExchangeService {
 		}
 	}
 
-	private Duration validity(ExchangeProperties.Role role) {
-		Duration ttl = role.ttl() != null ? role.ttl() : this.properties.maxValidity();
-		return ttl.compareTo(this.properties.maxValidity()) > 0 ? this.properties.maxValidity() : ttl;
+	private Duration validity(ExchangeProperties.Role role, @Nullable Duration requestedTtl) {
+		Duration max = this.properties.maxValidity();
+		if (requestedTtl != null) {
+			if (requestedTtl.compareTo(TokenIssuer.MIN_VALIDITY) < 0 || requestedTtl.compareTo(max) > 0) {
+				throw new TokenExchangeException(TokenExchangeException.ErrorCode.INVALID_REQUEST,
+						"ttl must be between " + TokenIssuer.MIN_VALIDITY.toMinutes() + " minutes and " + max + ".");
+			}
+			return requestedTtl;
+		}
+		Duration ttl = role.ttl() != null ? role.ttl() : max;
+		return ttl.compareTo(max) > 0 ? max : ttl;
 	}
 
 }

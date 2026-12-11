@@ -95,6 +95,37 @@ class TokenExchangeTest {
 	}
 
 	@Test
+	void usesTheRequestedTtl() throws Exception {
+		String external = token(MOCK_OIDC_SERVER.issuer(), "repo:making/repo:ref:refs/heads/main", "llm-token-console",
+				"making", Instant.now().getEpochSecond() + 300);
+
+		JsonNode response = exchange(external, "?ttl=15m", HttpStatus.OK);
+
+		assertThat(response.path("expires_in").asLong()).isEqualTo(900);
+		JWTClaimsSet claims = SignedJWT.parse(response.path("access_token").asString("")).getJWTClaimsSet();
+		assertThat(Duration.between(claims.getIssueTime().toInstant(), claims.getExpirationTime().toInstant()))
+			.isEqualTo(Duration.ofMinutes(15));
+	}
+
+	@Test
+	void rejectsATtlAboveTheMaximum() {
+		String external = token(MOCK_OIDC_SERVER.issuer(), "repo:making/repo:ref:refs/heads/main", "llm-token-console",
+				"making", Instant.now().getEpochSecond() + 300);
+
+		assertThat(exchange(external, "?ttl=20m", HttpStatus.BAD_REQUEST).path("error").asString(""))
+			.isEqualTo("invalid_request");
+	}
+
+	@Test
+	void rejectsAMalformedTtl() {
+		String external = token(MOCK_OIDC_SERVER.issuer(), "repo:making/repo:ref:refs/heads/main", "llm-token-console",
+				"making", Instant.now().getEpochSecond() + 300);
+
+		assertThat(exchange(external, "?ttl=soon", HttpStatus.BAD_REQUEST).path("error").asString(""))
+			.isEqualTo("invalid_request");
+	}
+
+	@Test
 	void rejectsATokenThatDoesNotMatchTheRole() {
 		String wrongRepository = token(MOCK_OIDC_SERVER.issuer(), "repo:other/repo:ref:refs/heads/main",
 				"llm-token-console", "making", Instant.now().getEpochSecond() + 300);
@@ -152,8 +183,12 @@ class TokenExchangeTest {
 	}
 
 	private JsonNode exchange(String externalToken, HttpStatus expectedStatus) {
+		return exchange(externalToken, "", expectedStatus);
+	}
+
+	private JsonNode exchange(String externalToken, String query, HttpStatus expectedStatus) {
 		return Objects.requireNonNull(this.client.post()
-			.uri("/api/token-exchange")
+			.uri("/api/token-exchange" + query)
 			.header(HttpHeaders.AUTHORIZATION, "Bearer " + externalToken)
 			.exchange()
 			.expectStatus()

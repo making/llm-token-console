@@ -1,5 +1,6 @@
 package am.ik.llmtoken.exchange.web;
 
+import java.time.Duration;
 import java.util.Objects;
 
 import am.ik.llmtoken.LlmTokenProperties;
@@ -13,6 +14,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.aot.hint.MemberCategory;
 import org.springframework.aot.hint.RuntimeHints;
 import org.springframework.aot.hint.RuntimeHintsRegistrar;
+import org.springframework.boot.convert.DurationStyle;
 import org.springframework.context.annotation.ImportRuntimeHints;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
@@ -21,6 +23,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -44,21 +47,31 @@ public class TokenExchangeController {
 	/**
 	 * Exchange the bearer token.
 	 * @param authorization the {@code Authorization} header
+	 * @param ttl the requested lifetime, e.g. {@code 30m}; defaults to the role's ttl
 	 * @param builder the request URL builder
 	 * @return the issued token or an error
 	 */
 	@PostMapping("/token-exchange")
 	public ResponseEntity<?> exchange(
 			@RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) @Nullable String authorization,
-			UriComponentsBuilder builder) {
+			@RequestParam(name = "ttl", required = false) @Nullable String ttl, UriComponentsBuilder builder) {
 		String externalToken = bearer(authorization);
 		if (externalToken == null) {
 			return error(HttpStatus.BAD_REQUEST, "invalid_request",
 					"The Authorization header must carry a bearer token.");
 		}
+		Duration requestedTtl = null;
+		if (ttl != null && !ttl.isBlank()) {
+			try {
+				requestedTtl = DurationStyle.detectAndParse(ttl);
+			}
+			catch (IllegalArgumentException e) {
+				return error(HttpStatus.BAD_REQUEST, "invalid_request", "ttl must be a duration such as 30m or PT30M.");
+			}
+		}
 		String consoleIssuer = this.properties.issuerOr(builder.replacePath("").build().toString());
 		try {
-			IssuedToken issued = this.service.exchange(externalToken, consoleIssuer);
+			IssuedToken issued = this.service.exchange(externalToken, consoleIssuer, requestedTtl);
 			TokenExchangeResponse response = TokenExchangeResponse.builder()
 				.accessToken(issued.token())
 				.tokenType("Bearer")

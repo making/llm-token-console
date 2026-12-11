@@ -18,7 +18,7 @@ import org.springframework.util.StringUtils;
 @Component
 public class ExchangePropertiesValidator implements InitializingBean {
 
-	private static final Duration MAX_VALIDITY = Duration.ofHours(1);
+	private static final Duration MAX_VALIDITY = Duration.ofHours(2);
 
 	private static final Pattern ROUTE = Pattern.compile("[A-Za-z0-9._-]+");
 
@@ -35,7 +35,7 @@ public class ExchangePropertiesValidator implements InitializingBean {
 		}
 		if (this.properties.maxValidity().compareTo(TokenIssuer.MIN_VALIDITY) < 0
 				|| this.properties.maxValidity().compareTo(MAX_VALIDITY) > 0) {
-			throw new IllegalStateException("llm-token.exchange.max-validity must be between 5 minutes and 1 hour.");
+			throw new IllegalStateException("llm-token.exchange.max-validity must be between 5 minutes and 2 hours.");
 		}
 		if (this.properties.roles().isEmpty()) {
 			throw new IllegalStateException("llm-token.exchange.roles must not be empty when the exchange is enabled.");
